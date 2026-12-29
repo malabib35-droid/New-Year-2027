@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Happy New Year 2027</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:#10140f;color:#f5f1e6;min-height:100vh}
+.wrap{max-width:760px;margin:auto;padding:64px 24px 80px}.year{letter-spacing:.35em;color:#d9b45b;font-size:13px;text-align:center}
+h1{text-align:center;font-weight:600;font-size:56px;margin:14px 0 8px}.sub{text-align:center;color:#b8b3a4;margin:0 0 36px}
+.sparkles{text-align:center;color:#d9b45b;letter-spacing:12px;margin-bottom:18px}
+.card,.panel{background:#1a1f18;border:1px solid #333a2e;border-radius:24px;padding:28px}
+label{display:block;color:#b8b3a4;margin:20px 0 8px}label:first-child{margin-top:0}
+input,textarea{width:100%;background:#12160f;color:#fff;border:1px solid #3a4234;border-radius:14px;padding:14px 16px;font:inherit}
+textarea{min-height:120px;resize:vertical}.colors{display:flex;gap:10px;flex-wrap:wrap}
+.colors button{background:#12160f;color:#fff;border:1px solid #3a4234;border-radius:999px;padding:10px 18px;cursor:pointer}
+.colors button.active{border-color:#d9b45b;background:#3a331d}
+.main{width:100%;margin-top:28px;background:#d9b45b;color:#17130a;border:0;border-radius:999px;padding:16px;font-weight:700;font-size:18px;cursor:pointer}
+#linkBox{display:none;margin-top:18px;word-break:break-all;color:#d9b45b;font-size:14px}
+.card{text-align:center;padding:64px 36px;min-height:420px;display:flex;flex-direction:column;justify-content:center}.card.gold{border-color:#d9b45b}.card.rose{border-color:#d98a9e}.card.mint{border-color:#7fc8a9}
+.to{color:#b8b3a4}.msg{font-size:32px;line-height:1.55;white-space:pre-wrap;margin:28px 0}.from{color:#d9b45b;font-size:22px;font-weight:600;margin-top:8px}
+a.create{display:block;text-align:center;margin-top:24px;color:#f5f1e6}
+</style></head><body><main class="wrap">
+<div class="sparkles">✦ ✦ ✦</div><div class="year">2027</div>
+<div id="view" style="display:none"><h1>Happy New Year</h1><p class="sub">A message for you</p>
+<section class="card" id="card"><div class="to" id="to"></div><div class="msg" id="msg"></div><div class="from" id="from"></div></section>
+<a class="create" href="./">Create your own →</a></div>
+<div id="make"><h1>Happy New Year</h1><p class="sub">Send a personal message for 2027</p>
+<section class="panel"><label>For</label><input id="toInput" maxlength="60" placeholder="e.g. Mom, Rahat, my best friend">
+<label>Message</label><textarea id="msgInput" maxlength="280" placeholder="Write your message..."></textarea>
+<label>From</label><input id="fromInput" maxlength="60" placeholder="Your name">
+<label>Card colour</label><div class="colors"><button data-c="gold" class="active">Gold</button><button data-c="rose">Rose</button><button data-c="mint">Mint</button></div>
+<button class="main" id="makeBtn">Create my link</button><div id="linkBox"></div></section></div>
+<button class="main" id="musicBtn" style="max-width:260px;margin:24px auto 0;display:block">♪ Play music</button>
+</main><script>
+const q=new URLSearchParams(location.search);let colour='gold';
+document.querySelectorAll('.colors button').forEach(b=>b.onclick=()=>{colour=b.dataset.c;document.querySelectorAll('.colors button').forEach(x=>x.classList.toggle('active',x===b))});
+if(q.get('msg')){make.style.display='none';view.style.display='block';card.classList.add(q.get('c')||'gold');
+to.textContent='For '+(q.get('to')||'you');msg.textContent=q.get('msg');from.textContent=q.get('from')?'From '+q.get('from'):''}
+makeBtn.onclick=async()=>{const toV=toInput.value.trim(),m=msgInput.value.trim(),f=fromInput.value.trim();
+if(!m){msgInput.focus();return}
+const url=location.origin+location.pathname+'?'+new URLSearchParams({to:toV,msg:m,from:f,c:colour});
+linkBox.style.display='block';linkBox.textContent='Making your short link...';makeBtn.disabled=true;
+try{const r=await fetch('/api/go?url='+encodeURIComponent(url));const d=await r.json();const final=d.short||url;
+linkBox.innerHTML='Your link:<br><a style="color:#d9b45b" href="'+final+'">'+final+'</a>';
+navigator.clipboard&&navigator.clipboard.writeText(final);makeBtn.textContent='Link copied ✓'}
+catch(e){linkBox.innerHTML='Your link:<br><a style="color:#d9b45b" href="'+url+'">'+url+'</a>';
+navigator.clipboard&&navigator.clipboard.writeText(url);makeBtn.textContent='Link copied ✓'}
+makeBtn.disabled=false};
+
+let audioCtx,musicTimer,playing=false,step=0;
+const chords=[[261.63,329.63,392,523.25],[220,261.63,329.63,440],[174.61,220,261.63,349.23],[196,246.94,293.66,392]];
+function note(freq,vol){const t=audioCtx.currentTime;
+ [[1,vol],[2,vol*.35],[3,vol*.12]].forEach(([m,v])=>{
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type='sine';o.frequency.value=freq*m;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.03);
+  g.gain.exponentialRampToValueAtTime(.0001,t+2.2);
+  o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+2.3);});}
+async function startMusic(){
+ if(playing)return;
+ if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+ await audioCtx.resume();
+ if(audioCtx.state!=='running')return;
+ playing=true;musicBtn.textContent='♪ Stop music';
+ const play=()=>{const c=chords[Math.floor(step/4)%4];
+  if(step%4===0)note(c[0]/2,.10);note(c[step%4]*2,.07);step++;};
+ play();musicTimer=setInterval(play,620);
+}
+function stopMusic(){clearInterval(musicTimer);if(audioCtx)audioCtx.close();audioCtx=null;playing=false;musicBtn.textContent='♪ Play music';}
+musicBtn.onclick=e=>{e.stopPropagation();playing?stopMusic():startMusic();};
+document.addEventListener('pointerdown',()=>{if(!playing)startMusic();});
+startMusic();
+</script></body></html>
